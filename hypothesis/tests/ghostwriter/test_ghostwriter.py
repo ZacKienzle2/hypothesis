@@ -25,7 +25,7 @@ from decimal import Decimal
 from pathlib import Path
 from textwrap import dedent
 from types import FunctionType, ModuleType
-from typing import Any, ForwardRef, TypeVar
+from typing import Any, ForwardRef, TypedDict, TypeVar
 
 import attr
 import click
@@ -34,7 +34,7 @@ import pytest
 from hypothesis import HealthCheck, assume, settings
 from hypothesis.errors import InvalidArgument, Unsatisfiable
 from hypothesis.extra import cli, ghostwriter
-from hypothesis.strategies import builds, from_type, just, lists
+from hypothesis.strategies import builds, fixed_dictionaries, from_type, just, lists
 from hypothesis.strategies._internal.core import from_regex
 from hypothesis.strategies._internal.lazy import LazyStrategy
 
@@ -174,6 +174,14 @@ def takes_attrs_class(x: Foo) -> None:
     pass
 
 
+class Point(TypedDict):
+    x: int
+
+
+def takes_typed_dict(point: Point) -> None:
+    pass
+
+
 @varied_excepts
 @pytest.mark.parametrize(
     "func",
@@ -194,6 +202,7 @@ def takes_attrs_class(x: Foo) -> None:
         takes_sized,
         takes_frozensets,
         takes_attrs_class,
+        takes_typed_dict,
     ],
 )
 def test_ghostwriter_fuzz(func, ex):
@@ -446,6 +455,8 @@ def test_unrepr_identity_elem():
     [
         # Lazy from_type() is handled without being unwrapped
         (LazyStrategy(from_type, (enum.Enum,), {}), {("enum", "Enum")}),
+        # and the arguments of a lazy strategy need not be hashable
+        (fixed_dictionaries({"x": just(1)}), set()),
         # Mapped, filtered, and flatmapped check both sides of the method
         (
             builds(enum.Enum).map(Decimal),

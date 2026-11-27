@@ -620,10 +620,13 @@ def _imports_for_strategy(strategy):
     # If we have a lazy from_type strategy, because unwrapping it gives us an
     # error or invalid syntax, import that type and we're done.
     if isinstance(strategy, LazyStrategy):
+        # The arguments need not be hashable, e.g. the dict of fixed_dictionaries().
         imports = {
             imp
-            for arg in set(strategy._LazyStrategy__args)
-            | set(strategy._LazyStrategy__kwargs.values())
+            for arg in (
+                *strategy._LazyStrategy__args,
+                *strategy._LazyStrategy__kwargs.values(),
+            )
             for imp in _imports_for_object(_strip_typevars(arg))
         }
         if re.match(r"from_(type|regex)\(", repr(strategy)):
